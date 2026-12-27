@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>足智彩熱門篩選</title>
+<style>
+  :root {
+    --bg: #f3f5f4;
+    --card: #ffffff;
+    --ink: #14211c;
+    --muted: #5d6b66;
+    --line: #e2e8e5;
+    --green: #0c6b45;
+    --green-d: #084c31;
+    --green-s: #e7f5ee;
+    --gold: #b86e00;
+    --gold-s: #fff4dc;
+    --red: #c0392b;
+    --blue: #1d5fbf;
+    --shadow: 0 1px 2px rgba(16, 40, 30, .06), 0 6px 18px rgba(16, 40, 30, .05);
+    --basket-h: 64px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans HK", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    padding-bottom: calc(var(--basket-h) + 28px + env(safe-area-inset-bottom));
+  }
+  button, input { font: inherit; }
+  .top {
+    background: linear-gradient(180deg, #0d6a45 0%, #0a5638 100%);
+    color: #fff;
+    padding: 14px 14px 12px;
+  }
+  .brand { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  h1 { margin: 0; font-size: 22px; letter-spacing: .02em; font-weight: 750; }
+  .sub { margin: 2px 0 0; font-size: 12px; opacity: .86; }
+  .status {
+    margin-top: 10px;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #7dffa8; box-shadow: 0 0 0 3px rgba(125,255,168,.25); }
+  .dot.demo { background: #ffd36a; box-shadow: 0 0 0 3px rgba(255,211,106,.28); }
+  .dot.err { background: #ff8d80; box-shadow: 0 0 0 3px rgba(255,141,128,.28); }
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-top: 10px;
+  }
+  .seg {
+    display: inline-flex; background: rgba(255,255,255,.14); border-radius: 999px; padding: 2px;
+  }
+  .seg button, .ghost {
+    border: 0; background: transparent; color: #fff; border-radius: 999px;
+    padding: 6px 10px; font-size: 12px; font-weight: 650; cursor: pointer;
+  }
+  .seg button.on { background: #fff; color: var(--green-d); }
+  .ghost {
+    background: rgba(255,255,255,.16);
+    border: 1px solid rgba(255,255,255,.22);
+  }
+  .ghost.on { background: #ffe08a; color: #5a3b00; border-color: #ffe08a; }
+  .tabs {
+    position: sticky; top: 0; z-index: 20;
+    display: grid; grid-template-columns: 1fr 1fr 1.15fr;
+    gap: 6px; padding: 8px 10px;
+    background: rgba(243,245,244,.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .tabs button {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 12px; padding: 8px 4px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    min-height: 48px;
+  }
+  .tabs button .t { font-size: 13px; font-weight: 750; }
+  .tabs button .n { font-size: 11px; color: var(--muted); }
+  .tabs button.on { background: var(--green); border-color: var(--green); color: #fff; }
+  .tabs button.on .n { color: #d7f5e6; }
+  main { padding: 10px 10px 8px; max-width: 860px; margin: 0 auto; }
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px; margin-bottom: 10px; box-shadow: var(--shadow);
+  }
+  .panel h2 { margin: 0 0 4px; font-size: 15px; }
+  .hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .rowlab { font-size: 11px; color: var(--muted); font-weight: 700; margin: 8px 0 4px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pills button {
+    border: 1px solid var(--line); background: #f7faf8; color: var(--ink);
+    border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .pills button.on { background: var(--green); color: #fff; border-color: var(--green); }
+  .day {
+    margin: 12px 2px 6px; font-size: 12px; font-weight: 750; color: var(--green-d);
+    letter-spacing: .02em;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px; margin-bottom: 8px; box-shadow: var(--shadow);
+  }
+  .meta { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+  .meta .code { font-variant-numeric: tabular-nums; font-weight: 750; color: var(--green-d); }
+  .teams { margin: 6px 0 8px; font-size: 16px; font-weight: 750; line-height: 1.3; }
+  .teams .vs { color: var(--muted); font-weight: 600; font-size: 12px; margin: 0 4px; }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 750; border-radius: 999px;
+    padding: 2px 7px; margin-left: 6px; vertical-align: 1px;
+  }
+  .badge.home { background: #e5f6ec; color: #0b6a3c; }
+  .badge.away { background: #e7f0ff; color: #1b4f9c; }
+  .badge.draw { background: #f3eefe; color: #5b3ea6; }
+  .badge.live { background: #fde8e6; color: #a1281c; }
+  .odds3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .odds2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .panel.compact { padding: 8px 10px; margin-bottom: 8px; }
+  .panel.compact h2 { font-size: 14px; }
+  .panel.compact .hint { display: none; }
+  .card.tight { padding: 8px; margin-bottom: 6px; }
+  .card.tight .teams { margin: 3px 0 6px; font-size: 15px; }
+  .card.tight .odd { min-height: 44px; padding: 4px 3px; }
+  .card.tight .odd .v { font-size: 15px; }
+  .card.tight .sec { margin-top: 6px; }
+  .card.tight .sec h3 { margin: 0 0 4px; font-size: 12px; }
+  .odds2 .odd .k { font-size: 11px; line-height: 1.25; }
+  .odd {
+    border: 1px solid #d5dfda; background: #f8fbf9; border-radius: 10px;
+    padding: 6px 4px 5px; cursor: pointer; text-align: center; color: var(--ink);
+    min-height: 52px;
+  }
+  .odd .k { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
+  .odd .v { display: block; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 1px; }
+  .odd.fav { background: var(--gold-s); border-color: #efc56a; }
+  .odd.fav .v { color: #8a5200; }
+  .odd.sel { background: var(--green); border-color: var(--green); color: #fff; }
+  .odd.sel .k, .odd.sel .v { color: #fff; }
+  .odd:disabled { opacity: .45; cursor: not-allowed; }
+  .mv { font-size: 11px; font-weight: 800; margin-left: 2px; }
+  .mv.up { color: #c0392b; }
+  .mv.down { color: #1d7a46; }
+  .odd.sel .mv.up, .odd.sel .mv.down { color: #fff; }
+  .sec { margin-top: 8px; }
+  .sec h3 { margin: 0 0 6px; font-size: 13px; }
+  .sec.scored h3 { color: #0b6a3c; }
+  .sec.blank h3 { color: #9a3412; }
+  .grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+  }
+  .grid .odd { min-height: 48px; padding: 5px 2px; }
+  .grid .odd .k { font-size: 10px; line-height: 1.2; }
+  .grid .odd .v { font-size: 14px; }
+  .hlh { display: flex; flex-direction: column; gap: 6px; }
+  .hlh-line { display: grid; grid-template-columns: 72px 1fr 1fr; gap: 6px; align-items: stretch; }
+  .hlh-line .ln {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 750; background: #f1f5f3; border-radius: 10px; color: var(--green-d);
+  }
+  .note {
+    font-size: 12px; color: #7a4b00; background: #fff7e8; border: 1px solid #f0d7a2;
+    border-radius: 8px; padding: 6px 8px; margin: 0 0 6px;
+  }
+  .empty, .errbox {
+    text-align: center; padding: 28px 12px; color: var(--muted); font-size: 14px;
+    background: #fff; border: 1px dashed var(--line); border-radius: 14px;
+  }
+  .errbox { color: #8d2b22; border-color: #f0c2bc; background: #fff6f5; }
+  .basket {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    background: #10261d; color: #fff;
+    box-shadow: 0 -8px 24px rgba(0,0,0,.18);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .basket-bar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; min-height: 58px; cursor: pointer;
+  }
+  .basket-bar .grow { flex: 1; min-width: 0; }
+  .basket-bar strong { font-size: 14px; }
+  .basket-bar .mini { display: block; font-size: 12px; opacity: .85; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .basket-bar .chev { font-size: 18px; opacity: .8; }
+  .clear {
+    border: 1px solid rgba(255,255,255,.28); background: transparent; color: #fff;
+    border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .drawer { display: none; padding: 0 12px 12px; max-height: 52vh; overflow: auto; }
+  .basket.open .drawer { display: block; }
+  .leg {
+    background: rgba(255,255,255,.08); border-radius: 10px; padding: 8px; margin-bottom: 6px;
+    display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 13px;
+  }
+  .leg .subl { grid-column: 1 / -1; font-size: 11px; opacity: .78; }
+  .leg b { font-variant-numeric: tabular-nums; }
+  .gap { font-size: 11px; color: #ffe08a; margin: -2px 0 6px 4px; }
+  .calc {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;
+  }
+  .calc label { font-size: 11px; opacity: .8; display: block; margin-bottom: 3px; }
+  .calc input {
+    width: 100%; border: 0; border-radius: 8px; padding: 8px; font-size: 16px; font-weight: 750;
+  }
+  .calc .ret { background: rgba(255,255,255,.08); border-radius: 8px; padding: 6px 8px; }
+  .calc .ret b { display: block; font-size: 18px; margin-top: 2px; }
+  .legend { font-size: 11px; color: var(--muted); margin: 4px 2px 0; }
+  @media (min-width: 720px) {
+    .grid { grid-template-columns: repeat(6, 1fr); }
+    h1 { font-size: 26px; }
+    .top, main { padding-left: 18px; padding-right: 18px; }
+  }
+
+  .top { padding-top: 10px; padding-bottom: 8px; }
+  h1 { font-size: 20px; }
+  .status { margin-top: 6px; }
+  .controls { margin-top: 8px; }
+  .tabs { padding-top: 6px; padding-bottom: 6px; }
+  .tabs button { min-height: 42px; padding: 6px 4px; }
+  .panel.compact { padding: 6px 8px; margin-bottom: 6px; }
+  .card.tight { padding: 7px 8px; }
+  .card.tight .odd { min-height: 40px; }
+  .card.tight .teams { margin: 2px 0 4px; }
+  .day { margin: 6px 2px 4px; }
+
+  .panel.compact .rowlab { display: none; }
+  .panel.compact { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .panel.compact h2 { margin: 0; }
+  .card.tight .sec { margin-top: 4px; }
+  .card.tight .odd { min-height: 36px; padding: 3px 2px; }
+  .card.tight .odds3, .card.tight .odds2 { gap: 4px; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div>
+        <h1>足智彩熱門篩選</h1>
+        
+      </div>
+    </div>
+    <div class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">載入馬會即時數據…</span></div>
+    <div class="controls">
+      <button class="ghost" id="refreshBtn" type="button">重新整理</button>
+      <div class="seg" id="daySeg" role="group" aria-label="日期">
+        <button type="button" data-day="all" class="on">全部</button>
+        <button type="button" data-day="today">今日</button>
+        <button type="button" data-day="tomorrow">明日</button>
+      </div>
+      <button class="ghost" id="demoBtn" type="button" aria-pressed="false">示範數據</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="1" class="on"><span class="t">主客和 &lt; 1.5</span><span class="n" id="c1">—</span></button>
+    <button type="button" data-tab="2"><span class="t">主客和 &lt; 2.0</span><span class="n" id="c2">—</span></button>
+    <button type="button" data-tab="3"><span class="t">超熱門</span><span class="n" id="c3">—</span></button>
+  </nav>
+
+  <main id="main"></main>
+
+  <aside class="basket" id="basket">
+    <div class="basket-bar" id="basketBar">
+      <div class="grow">
+        <strong id="basketTitle">過關模擬籃</strong>
+        <span class="mini" id="basketMini">撳賠率加入二串一／三串一</span>
+      </div>
+      <button class="clear" id="clearBtn" type="button">清空</button>
+      <span class="chev" id="chev">▴</span>
+    </div>
+    <div class="drawer" id="drawer"></div>
+  </aside>
+
+<script>
+const ENDPOINT = "https://info.cld.hkjc.com/graphql/base/";
+const MATCH_ODDS = "\n      query ESmatchList($startIndex: Int, $endIndex: Int,$startDate: String, $endDate: String, $matchIds: [String], $tournIds: [String], $fbOddsTypes: [FBOddsType]!, $fbOddsTypesM: [FBOddsType]!, $inplayOnly: Boolean, $featuredMatchesOnly: Boolean, $frontEndIds: [String], $earlySettlementOnly: Boolean, $showAllMatch: Boolean) {\n        matches(startIndex: $startIndex,endIndex: $endIndex, startDate: $startDate, endDate: $endDate, matchIds: $matchIds, tournIds: $tournIds, fbOddsTypes: $fbOddsTypesM, inplayOnly: $inplayOnly, featuredMatchesOnly: $featuredMatchesOnly, frontEndIds: $frontEndIds, earlySettlementOnly: $earlySettlementOnly, showAllMatch: $showAllMatch) {\n          id\n          frontEndId\n          matchDate\n          kickOffTime\n          status\n          updateAt\n          sequence\n          esIndicatorEnabled\n          homeTeam {\n            id\n            name_en\n            name_ch\n          }\n          awayTeam {\n            id\n            name_en\n            name_ch\n          }\n          tournament {\n            id\n            frontEndId\n            nameProfileId\n            isInteractiveServiceAvailable\n            code\n            name_en\n            name_ch\n          }\n          isInteractiveServiceAvailable\n          inplayDelay\n          venue {\n            code\n            name_en\n            name_ch\n          }\n          tvChannels {\n            code\n            name_en\n            name_ch\n          }\n          liveEvents {\n            id\n            code\n          }\n          featureStartTime\n          featureMatchSequence\n          poolInfo {\n            normalPools\n            inplayPools\n            sellingPools\n            ntsInfo\n            entInfo\n            definedPools\n            ngsInfo {\n              str\n              name_en\n              name_ch\n              instNo\n            }\n            agsInfo {\n              str\n              name_en\n              name_ch\n            }\n          }\n          runningResult {\n            homeScore\n            awayScore\n            corner\n            homeCorner\n            awayCorner\n          }\n          runningResultExtra {\n            homeScore\n            awayScore\n            corner\n            homeCorner\n            awayCorner\n          }\n          results {\n            sequence\n            resultType\n            stageId\n            homeResult\n            awayResult\n            resultConfirmType\n            payoutConfirmed\n          }\n          adminOperation {\n            remark {\n              typ\n            }\n          }\n          foPools(fbOddsTypes: $fbOddsTypes) {\n            id\n            status\n            oddsType\n            instNo\n            inplay\n            name_ch\n            name_en\n            updateAt\n            expectedSuspendDateTime\n            lines {\n              lineId\n              status\n              condition\n              main\n              combinations {\n                combId\n                str\n                status\n                offerEarlySettlement\n                currentOdds\n                selections {\n                  selId\n                  str\n                  name_ch\n                  name_en\n                }\n              }\n            }\n          }\n        }\n      }\n      ";
+const PAGE_ODDS = {
+  HAD: ["HAD", "EHA"],
+  CRS: ["CRS", "ECS"],
+  TTG: ["TTG", "ETG"],
+};
+
+const state = {
+  tab: 1,
+  day: "all",
+  demo: false,
+  hot: 1.3,
+  matches: [],
+  prevOdds: {},
+  movement: {},
+  details: {},
+  basket: [],
+  stake: 100,
+  openBasket: false,
+  updatedAt: null,
+  error: "",
+  loading: false,
+  source: "live"
+};
+
+function buildVariables(page, matchIds) {
+  const odds = PAGE_ODDS[page];
+  return {
+    fbOddsTypes: odds,
+    fbOddsTypesM: odds,
+    inplayOnly: false,
+    featuredMatchesOnly: false,
+    startDate: null,
+    endDate: null,
+    tournIds: null,
+    matchIds: matchIds && matchIds.length ? matchIds : null,
+    tournId: null,
+    tournProfileId: null,
+    subType: null,
+    startIndex: null,
+    endIndex: null,
+    frontEndIds: null,
+    earlySettlementOnly: false,
+    showAllMatch: false,
+    tday: null,
+    tIdList: null
+  };
+}
+
+async function gql(page, matchIds) {
+  const res = await fetch(ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query: MATCH_ODDS, variables: buildVariables(page, matchIds) })
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const json = await res.json();
+  if (json.errors && json.errors.length) throw new Error(json.errors.map(e => e.message).join("; "));
+  return (json.data && json.data.matches) || [];
+}
+
+function num(x) {
+  const n = Number(x);
+  return Number.isFinite(n) ? n : null;
+}
+function fmtOdds(x) {
+  const n = num(x);
+  if (n == null) return "—";
+  return n.toFixed(2);
+}
+function tzName() { return "Asia/Hong_Kong"; }
+function tzLabel() { return "HKT"; }
+
+function partsIn(date, tz) {
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23", weekday: "short"
+  });
+  const o = {};
+  for (const p of fmt.formatToParts(date)) o[p.type] = p.value;
+  return o;
+}
+function ymd(date, tz) {
+  const p = partsIn(date, tz);
+  return p.year + "-" + p.month + "-" + p.day;
+}
+function addDays(ymdStr, n) {
+  const [y, m, d] = ymdStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + n));
+  return dt.toISOString().slice(0, 10);
+}
+const WEEK = { Sun: "日", Mon: "一", Tue: "二", Wed: "三", Thu: "四", Fri: "五", Sat: "六" };
+function formatKick(iso) {
+  const d = new Date(iso);
+  const p = partsIn(d, tzName());
+  return {
+    date: p.year + "-" + p.month + "-" + p.day,
+    label: (Number(p.month)) + "月" + Number(p.day) + "日（" + (WEEK[p.weekday] || p.weekday) + "）",
+    time: p.hour + ":" + p.minute
+  };
+}
+function formatUpdated(d) {
+  if (!d) return "—";
+  const p = partsIn(d, tzName());
+  return p.month + "-" + p.day + " " + p.hour + ":" + p.minute + " " + tzLabel();
+}
+
+function poolOf(match, type) {
+  return (match.foPools || []).find(p => p.oddsType === type) || null;
+}
+function combos(pool) {
+  const out = [];
+  if (!pool) return out;
+  for (const ln of pool.lines || []) {
+    for (const c of ln.combinations || []) {
+      out.push({
+        line: ln.condition,
+        lineStatus: ln.status,
+        main: ln.main,
+        str: c.str,
+        odds: c.currentOdds,
+        status: c.status,
+        name: (c.selections && c.selections[0] && (c.selections[0].name_ch || c.selections[0].name_en)) || c.str
+      });
+    }
+  }
+  return out;
+}
+
+function normalizeHad(m) {
+  const pool = poolOf(m, "HAD");
+  const had = { H: null, D: null, A: null, status: pool ? pool.status : null };
+  for (const c of combos(pool)) {
+    if (c.str === "H" || c.str === "D" || c.str === "A") had[c.str] = { odds: c.odds, status: c.status };
+  }
+  return {
+    id: m.id,
+    code: m.frontEndId,
+    kickOff: m.kickOffTime,
+    status: m.status,
+    league: (m.tournament && (m.tournament.name_ch || m.tournament.name_en)) || "",
+    home: (m.homeTeam && (m.homeTeam.name_ch || m.homeTeam.name_en)) || "",
+    away: (m.awayTeam && (m.awayTeam.name_ch || m.awayTeam.name_en)) || "",
+    had
+  };
+}
+
+function hadValues(m) {
+  return ["H", "D", "A"].map(k => ({ k, odds: m.had[k] ? num(m.had[k].odds) : null })).filter(x => x.odds != null);
+}
+function minHad(m) {
+  const vs = hadValues(m).map(x => x.odds);
+  return vs.length ? Math.min(...vs) : null;
+}
+function favSides(m, threshold) {
+  return hadValues(m).filter(x => x.odds < threshold).map(x => x.k);
+}
+function sideName(k) { return k === "H" ? "主" : k === "D" ? "和" : "客"; }
+function favBadge(m, threshold) {
+  const sides = favSides(m, threshold);
+  if (!sides.length) return "";
+  const k = sides[0];
+  const cls = k === "H" ? "home" : k === "A" ? "away" : "draw";
+  const txt = k === "H" ? "主熱" : k === "A" ? "客熱" : "和熱";
+  return '<span class="badge ' + cls + '">' + txt + "</span>";
+}
+function isLive(m) {
+  return m.status && m.status !== "PREEVENT";
+}
+
+function snapshotOdds(matches) {
+  const snap = {};
+  for (const m of matches) {
+    for (const k of ["H", "D", "A"]) {
+      if (m.had[k]) snap[m.id + "|HAD|" + k] = num(m.had[k].odds);
+    }
+  }
+  for (const id of Object.keys(state.details)) {
+    const d = state.details[id];
+    for (const c of d.crs || []) snap[id + "|CRS|" + c.str] = num(c.odds);
+    for (const c of d.ttg || []) snap[id + "|TTG|" + c.str] = num(c.odds);
+  }
+  return snap;
+}
+function diffMovement(prev, next) {
+  const mv = {};
+  for (const k of Object.keys(next)) {
+    if (prev[k] == null || next[k] == null) continue;
+    if (next[k] > prev[k]) mv[k] = "up";
+    else if (next[k] < prev[k]) mv[k] = "down";
+  }
+  return mv;
+}
+function mvHtml(key) {
+  const m = state.movement[key];
+  if (m === "up") return '<span class="mv up">↑</span>';
+  if (m === "down") return '<span class="mv down">↓</span>';
+  return "";
+}
+
+function parseDetail(list) {
+  const map = {};
+  for (const m of list) {
+    if (!map[m.id]) map[m.id] = {};
+    const crs = poolOf(m, "CRS");
+    if (crs) {
+      map[m.id].crs = combos(crs).map(c => ({ str: c.str, name: c.name, odds: c.odds, status: c.status }));
+      map[m.id].crsStatus = crs.status;
+    }
+    const ttg = poolOf(m, "TTG");
+    if (ttg) {
+      map[m.id].ttg = combos(ttg).map(c => ({ str: c.str, name: c.name, odds: c.odds, status: c.status }));
+      map[m.id].ttgStatus = ttg.status;
+    }
+  }
+  return map;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function loadDetails(ids) {
+  if (!ids.length) return;
+  if (state.demo) {
+    for (const m of state.matches) {
+      if (ids.includes(m.id) && m._detail) state.details[m.id] = m._detail;
+    }
+    return;
+  }
+  const pages = ["CRS", "TTG"];
+  for (let i = 0; i < pages.length; i++) {
+    const list = await gql(pages[i], ids);
+    const parsed = parseDetail(list);
+    for (const id of Object.keys(parsed)) {
+      state.details[id] = Object.assign({}, state.details[id] || {}, parsed[id]);
+    }
+    if (i < pages.length - 1) await sleep(250);
+  }
+}
+
+function dayFiltered(matches) {
+  if (state.day === "all") return matches;
+  const today = ymd(new Date(), tzName());
+  const target = state.day === "today" ? today : addDays(today, 1);
+  return matches.filter(m => ymd(new Date(m.kickOff), tzName()) === target);
+}
+function sorted(matches) {
+  return matches.slice().sort((a, b) => new Date(a.kickOff) - new Date(b.kickOff) || String(a.code).localeCompare(String(b.code)));
+}
+function under(matches, threshold) {
+  return sorted(dayFiltered(matches).filter(m => {
+    const mn = minHad(m);
+    return mn != null && mn < threshold;
+  }));
+}
+
+function selectedKey(matchId) {
+  const leg = state.basket.find(x => x.matchId === matchId);
+  return leg ? leg.key : null;
+}
+function toggleLeg(leg) {
+  const i = state.basket.findIndex(x => x.matchId === leg.matchId);
+  if (i >= 0 && state.basket[i].key === leg.key) state.basket.splice(i, 1);
+  else if (i >= 0) state.basket[i] = leg;
+  else state.basket.push(leg);
+  state.basket.sort((a, b) => new Date(a.kickOff) - new Date(b.kickOff));
+  render();
+}
+
+function oddButton(opts) {
+  const sel = selectedKey(opts.matchId) === opts.key;
+  const dis = opts.disabled ? " disabled" : "";
+  return '<button type="button" class="odd' + (opts.fav ? " fav" : "") + (sel ? " sel" : "") + '"' +
+    ' data-key="' + esc(opts.key) + '"' + dis + ">" +
+    '<span class="k">' + esc(opts.label) + "</span>" +
+    '<span class="v">' + esc(fmtOdds(opts.odds)) + mvHtml(opts.key) + "</span></button>";
+}
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function matchHead(m, threshold) {
+  const k = formatKick(m.kickOff);
+  const live = isLive(m) ? '<span class="badge live">即場</span>' : "";
+  return '<div class="meta"><span>' + esc(k.time) + " · " + esc(m.league) + '</span><span class="code">' + esc(m.code) + "</span></div>" +
+    '<div class="teams">' + esc(m.home) + '<span class="vs">vs</span>' + esc(m.away) + favBadge(m, threshold) + live + "</div>";
+}
+
+function hadRow(m, threshold) {
+  const labels = { H: "主", D: "和", A: "客" };
+  return '<div class="odds3">' + ["H", "D", "A"].map(k => {
+    const cell = m.had[k];
+    const odds = cell ? cell.odds : null;
+    const n = num(odds);
+    const key = m.id + "|HAD|" + k;
+    return oddButton({
+      matchId: m.id, key, label: labels[k], odds,
+      fav: n != null && n < threshold,
+      disabled: !cell || cell.status !== "AVAILABLE" || n == null
+    });
+  }).join("") + "</div>";
+}
+
+function groupByDay(matches, renderCard) {
+  let html = "";
+  let last = "";
+  for (const m of matches) {
+    const k = formatKick(m.kickOff);
+    if (k.date !== last) {
+      html += '<div class="day">' + esc(k.label) + " · " + esc(tzLabel()) + "</div>";
+      last = k.date;
+    }
+    html += renderCard(m);
+  }
+  return html;
+}
+
+function ttgRow(m, detail) {
+  const want = ["5", "6", "7+"];
+  const items = want.map(s => (detail.ttg || []).find(c => c.str === s || c.name === s)).filter(Boolean);
+  if (!items.length) return '<p class="note">此場未有總入球 5／6／7+ 賠率</p>';
+  return '<div class="odds3">' + items.map(c => {
+    const key = m.id + "|TTG|" + c.str;
+    return oddButton({ matchId: m.id, key, label: (c.name || c.str) + " 球", odds: c.odds, disabled: c.status && c.status !== "AVAILABLE" });
+  }).join("") + "</div>";
+}
+
+function favouriteSide(m) {
+  const vals = hadValues(m);
+  if (!vals.length) return null;
+  let best = vals[0];
+  for (const v of vals) if (v.odds < best.odds) best = v;
+  return best.k;
+}
+
+function otherCrsRow(m) {
+  const d = state.details[m.id];
+  if (!d || !d.crs) return '<p class="note">波膽資料載入中…</p>';
+  const side = favouriteSide(m);
+  let title = "";
+  let codes = [];
+  if (side === "H") {
+    title = "波膽・主其他";
+    codes = ["OHN", "HO"];
+  } else if (side === "A") {
+    title = "波膽・客其他";
+    codes = ["OAN", "AO"];
+  } else {
+    return '<div class="sec"><h3>波膽・其他</h3><p class="note">此場超熱門唔係主隊或客隊，冇對應嘅「其他」波膽。</p></div>' +
+      '<div class="sec"><h3>總入球 5 / 6 / 7+</h3>' + ttgRow(m, d) + "</div>";
+  }
+  const items = codes.map(code => (d.crs || []).find(c => c.str === code)).filter(Boolean);
+  const pills = items.length
+    ? '<div class="odds2">' + items.map(c => oddButton({
+        matchId: m.id,
+        key: m.id + "|CRS|" + c.str,
+        label: c.name,
+        odds: c.odds,
+        disabled: c.status && c.status !== "AVAILABLE"
+      })).join("") + "</div>"
+    : '<p class="note">此場未有呢兩個「其他」波膽</p>';
+  return '<div class="sec"><h3>' + title + "</h3>" + pills + "</div>" +
+    '<div class="sec"><h3>總入球 5 / 6 / 7+</h3>' + ttgRow(m, d) + "</div>";
+}
+
+function renderTabsCounts() {
+  const a = under(state.matches, 1.5).length;
+  const b = under(state.matches, 2.0).length;
+  const c = under(state.matches, state.hot).length;
+  document.getElementById("c1").textContent = a + " 場";
+  document.getElementById("c2").textContent = b + " 場";
+  document.getElementById("c3").textContent = "< " + state.hot.toFixed(1) + " · " + c + " 場";
+}
+
+function renderMain() {
+  const main = document.getElementById("main");
+  if (state.loading && !state.matches.length) {
+    main.innerHTML = '<div class="empty">正在讀取馬會足智彩…</div>';
+    return;
+  }
+  if (state.error && !state.matches.length) {
+    main.innerHTML = '<div class="errbox">' + esc(state.error) + "<br>可以撳「示範數據」睇版面。</div>";
+    return;
+  }
+  let html = "";
+  if (state.tab === 1 || state.tab === 2) {
+    const th = state.tab === 1 ? 1.5 : 2.0;
+    const list = under(state.matches, th);
+    html += '<p class="legend">按開波時間由早到晚。金色係低過 ' + th.toFixed(1) + " 嘅主客和。撳賠率加入過關模擬籃，同一場只留一個選擇。</p>";
+    if (!list.length) html += '<div class="empty">呢個篩選暫時冇符合嘅賽事。</div>';
+    else html += groupByDay(list, m => '<article class="card" data-id="' + esc(m.id) + '">' + matchHead(m, th) + hadRow(m, th) + "</article>");
+  } else {
+    const list = under(state.matches, state.hot);
+    html += '<section class="panel compact"><h2>超熱門 · 主客和 &lt; ' + state.hot.toFixed(1) + '</h2>' +
+      '<p class="hint">預設 1.3 以下。可以轉 1.4 或 1.5，方便當日超熱門較少時繼續睇。</p>' +
+      '<div class="rowlab">熱門門檻</div><div class="pills" id="hotPills">' +
+      [1.3, 1.4, 1.5].map(v => '<button type="button" data-hot="' + v + '"' + (state.hot === v ? ' class="on"' : "") + ">&lt; " + v.toFixed(1) + "</button>").join("") +
+      "</div></section>";
+    if (!list.length) html += '<div class="empty">暫時冇主客和低過 ' + state.hot.toFixed(1) + " 嘅賽事。可以轉高少少門檻，或者開示範數據。</div>";
+    else html += groupByDay(list, m => '<article class="card tight" data-id="' + esc(m.id) + '">' + matchHead(m, state.hot) + hadRow(m, state.hot) + otherCrsRow(m) + "</article>");
+  }
+  main.innerHTML = html;
+}
+
+function parlayName(n) {
+  const map = { 1: "單場", 2: "二串一", 3: "三串一", 4: "四串一", 5: "五串一", 6: "六串一", 7: "七串一", 8: "八串一" };
+  return map[n] || (n + "串一");
+}
+function gapText(a, b) {
+  const ms = new Date(b.kickOff) - new Date(a.kickOff);
+  const mins = Math.round(ms / 60000);
+  if (mins <= 0) return "同一時間開波";
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h && m) return "相隔 " + h + " 小時 " + m + " 分";
+  if (h) return "相隔 " + h + " 小時";
+  return "相隔 " + m + " 分";
+}
+function combinedOdds() {
+  if (!state.basket.length) return null;
+  return state.basket.reduce((p, leg) => p * leg.odds, 1);
+}
+function renderBasket() {
+  const n = state.basket.length;
+  const combo = combinedOdds();
+  const title = document.getElementById("basketTitle");
+  const mini = document.getElementById("basketMini");
+  title.textContent = n ? ("過關模擬籃 · " + parlayName(n)) : "過關模擬籃";
+  if (!n) mini.textContent = "撳賠率加入二串一／三串一";
+  else mini.textContent = n + " 項 · 總賠率 " + combo.toFixed(2) + " · 預計派彩 $" + (combo * state.stake).toFixed(2);
+  document.getElementById("basket").classList.toggle("open", state.openBasket);
+  document.getElementById("chev").textContent = state.openBasket ? "▾" : "▴";
+  const drawer = document.getElementById("drawer");
+  if (!n) {
+    drawer.innerHTML = '<p class="mini">未有選擇。每場最多一個賠率，再撳同一場其他賠率會取代。</p>';
+    return;
+  }
+  let html = "";
+  state.basket.forEach((leg, i) => {
+    const k = formatKick(leg.kickOff);
+    html += '<div class="leg"><div><b>' + esc(leg.home) + " vs " + esc(leg.away) + "</b></div><b>" + esc(fmtOdds(leg.odds)) + "</b>" +
+      '<div class="subl">' + esc(k.label) + " " + esc(k.time) + " " + esc(tzLabel()) + " · " + esc(leg.code) + " · " + esc(leg.market) + " · " + esc(leg.pick) + "</div></div>";
+    if (i < state.basket.length - 1) html += '<div class="gap">' + esc(gapText(leg, state.basket[i + 1])) + "</div>";
+  });
+  const ret = combo * state.stake;
+  html += '<div class="calc"><div><label for="stake">注額</label><input id="stake" type="number" min="1" step="1" value="' + esc(state.stake) + '"></div>' +
+    '<div class="ret"><label>預計派彩（' + esc(parlayName(n)) + "）</label><b>$" + ret.toFixed(2) + "</b></div></div>";
+  drawer.innerHTML = html;
+  const stake = document.getElementById("stake");
+  if (stake) {
+    stake.addEventListener("input", () => {
+      const v = Number(stake.value);
+      if (Number.isFinite(v) && v >= 0) {
+        state.stake = v;
+        const combo2 = combinedOdds();
+        mini.textContent = n + " 項 · 總賠率 " + combo2.toFixed(2) + " · 預計派彩 $" + (combo2 * state.stake).toFixed(2);
+        const b = drawer.querySelector(".ret b");
+        if (b) b.textContent = "$" + (combo2 * state.stake).toFixed(2);
+      }
+    });
+  }
+}
+
+function renderStatus() {
+  const dot = document.getElementById("dot");
+  const text = document.getElementById("statusText");
+  dot.className = "dot" + (state.error ? " err" : state.demo ? " demo" : "");
+  if (state.loading) {
+    text.textContent = "更新中…";
+    return;
+  }
+  if (state.error && !state.matches.length) {
+    text.textContent = state.error;
+    return;
+  }
+  const src = state.demo ? "示範數據" : "即時";
+  text.textContent = src + " · 更新 " + formatUpdated(state.updatedAt) + " · 共 " + state.matches.length + " 場";
+  const demoBtn = document.getElementById("demoBtn");
+  demoBtn.classList.toggle("on", state.demo);
+  demoBtn.setAttribute("aria-pressed", state.demo ? "true" : "false");
+  document.querySelectorAll("#daySeg button").forEach(b => b.classList.toggle("on", b.dataset.day === state.day));
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", Number(b.dataset.tab) === state.tab));
+}
+
+function render() {
+  renderStatus();
+  renderTabsCounts();
+  renderMain();
+  renderBasket();
+}
+
+function findMatch(id) { return state.matches.find(m => m.id === id); }
+
+function legFromKey(key) {
+  const parts = key.split("|");
+  const matchId = parts[0];
+  const m = findMatch(matchId);
+  if (!m) return null;
+  const market = parts[1];
+  let odds = null, pick = "", marketName = "";
+  if (market === "HAD") {
+    const side = parts[2];
+    odds = m.had[side] ? num(m.had[side].odds) : null;
+    pick = sideName(side);
+    marketName = "主客和";
+  } else if (market === "CRS") {
+    const d = state.details[matchId];
+    const c = d && (d.crs || []).find(x => x.str === parts[2]);
+    odds = c ? num(c.odds) : null;
+    pick = c ? c.name : parts[2];
+    marketName = "全場波膽";
+  } else if (market === "TTG") {
+    const d = state.details[matchId];
+    const c = d && (d.ttg || []).find(x => x.str === parts[2]);
+    odds = c ? num(c.odds) : null;
+    pick = (c ? (c.name || c.str) : parts[2]) + " 球";
+    marketName = "總入球";
+  }
+  if (odds == null) return null;
+  return { matchId, key, odds, pick, market: marketName, kickOff: m.kickOff, home: m.home, away: m.away, code: m.code };
+}
+
+async function ensureTab3Details() {
+  if (state.tab !== 3) return;
+  const ids = under(state.matches, 1.5).map(m => m.id);
+  const missing = ids.filter(id => !state.details[id] || !state.details[id].crs || !state.details[id].crs.length || !state.details[id].ttg || !state.details[id].ttg.length);
+  if (!missing.length) return;
+  try {
+    await loadDetails(missing);
+  } catch (e) {
+    state.error = "超熱門詳細賠率讀取失敗：" + e.message;
+  }
+}
+
+async function loadLive(isRefresh) {
+  state.loading = true;
+  state.error = "";
+  render();
+  const before = isRefresh ? snapshotOdds(state.matches) : null;
+  try {
+    const raw = await gql("HAD");
+    const matches = raw.map(normalizeHad).filter(m => m.had.H || m.had.D || m.had.A);
+    state.matches = matches;
+    state.source = "live";
+    state.demo = false;
+    state.updatedAt = new Date();
+    if (isRefresh) state.details = {};
+    await ensureTab3Details();
+    if (isRefresh && before) state.movement = diffMovement(before, snapshotOdds(state.matches));
+    else if (!isRefresh) state.movement = {};
+    state.prevOdds = snapshotOdds(state.matches);
+  } catch (e) {
+    state.error = "讀取馬會數據失敗：" + (e && e.message ? e.message : e);
+  } finally {
+    state.loading = false;
+    render();
+  }
+}
+
+function demoMatches() {
+  const base = [
+    ["D1","FB2101","2026-12-28T02:00:00.000+08:00","埃及超級聯賽","艾阿里","亞歷山大港聯",1.28,4.30,8.25],
+    ["D2","FB2102","2026-12-28T04:45:00.000+08:00","葡萄牙超級聯賽","波圖","國民隊",1.06,7.50,20.00],
+    ["D3","FB2103","2026-12-28T14:00:00.000+08:00","英格蘭甲組聯賽","AFC 溫布頓","盧頓",5.80,4.60,1.22],
+    ["D4","FB2104","2026-12-28T23:45:00.000+08:00","阿聯酋職業聯賽","艾阿恩","阿吉曼會",1.19,5.60,8.75],
+    ["D5","FB2105","2026-12-29T03:30:00.000+08:00","英格蘭超級聯賽","侯城","列斯聯",4.30,3.35,1.68],
+    ["D6","FB2106","2026-12-29T04:00:00.000+08:00","英格蘭甲組聯賽","雷丁","彼德堡",1.41,4.40,5.10],
+    ["D7","FB2107","2026-12-29T20:55:00.000+08:00","阿聯酋職業聯賽","阿爾華達","哈塔會",1.25,5.00,7.50],
+    ["D8","FB2108","2026-12-30T03:45:00.000+08:00","英格蘭甲組聯賽","班士利","伯頓",1.62,3.80,3.95],
+    ["D9","FB2109","2026-12-30T16:00:00.000+08:00","澳洲職業聯賽","中岸水手","墨爾本城",4.25,3.65,1.60],
+    ["D10","FB2110","2026-12-30T23:45:00.000+08:00","阿聯酋職業聯賽","艾查捷拉","賓尼耶斯",1.28,4.80,7.00]
+  ];
+  const crsTemplate = [
+    ["01:00","1:0","5.30"],["02:00","2:0","5.40"],["02:01","2:1","7.25"],["03:00","3:0","7.25"],["03:01","3:1","11.00"],["03:02","3:2","30.00"],
+    ["04:00","4:0","14.00"],["04:01","4:1","22.00"],["04:02","4:2","50.00"],["05:00","5:0","30.00"],["05:01","5:1","40.00"],["05:02","5:2","100.0"],
+    ["01:01","1:1","8.25"],["02:02","2:2","20.00"],["03:03","3:3","80.00"],
+    ["01:02","1:2","22.00"],["01:03","1:3","70.00"],["02:03","2:3","70.00"],["01:04","1:4","400.0"],["01:05","1:5","1000"],["02:04","2:4","400.0"],["02:05","2:5","1000"],
+    ["HO","主其他(客有入球)","40.00"],["OHN","主其他(客無入球)","50.00"],["AO","客其他(主有入球)","400.0"],["DO","和其他","300.0"],
+    ["00:00","0:0","9.50"],["00:01","0:1","16.00"],["00:02","0:2","40.00"],["00:03","0:3","125.0"],["00:04","0:4","600.0"],["00:05","0:5","1000"],
+    ["OAN","客其他(主無入球)","1000"]
+  ];
+  return base.map((r, idx) => {
+    const m = {
+      id: r[0], code: r[1], kickOff: r[2], status: "PREEVENT", league: r[3], home: r[4], away: r[5],
+      had: {
+        H: { odds: String(r[6]), status: "AVAILABLE" },
+        D: { odds: String(r[7]), status: "AVAILABLE" },
+        A: { odds: String(r[8]), status: "AVAILABLE" }
+      }
+    };
+    const hot = Math.min(r[6], r[7], r[8]) < 1.5;
+    if (hot) {
+      m._detail = {
+        crs: crsTemplate.map(c => ({ str: c[0], name: c[1], odds: c[2], status: "AVAILABLE" })),
+        ttg: [["5","9.25"],["6","18.00"],["7+","30.00"],["0","9.50"]].map(c => ({ str: c[0], name: c[0], odds: c[1], status: "AVAILABLE" }))
+      };
+    }
+    return m;
+  });
+}
+
+async function loadDemo() {
+  state.demo = true;
+  state.error = "";
+  state.matches = demoMatches();
+  state.details = {};
+  for (const m of state.matches) if (m._detail) state.details[m.id] = m._detail;
+  state.updatedAt = new Date();
+  state.movement = {};
+  state.source = "demo";
+  render();
+}
+
+document.getElementById("refreshBtn").addEventListener("click", async () => {
+  if (state.demo) { await loadDemo(); return; }
+  await loadLive(true);
+});
+document.getElementById("demoBtn").addEventListener("click", async () => {
+  if (state.demo) await loadLive(false);
+  else await loadDemo();
+});
+document.getElementById("daySeg").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  state.day = b.dataset.day;
+  render();
+  ensureTab3Details().then(render);
+});
+document.getElementById("tabs").addEventListener("click", async e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  state.tab = Number(b.dataset.tab);
+  render();
+  if (state.tab === 3) {
+    await ensureTab3Details();
+    render();
+  }
+});
+document.getElementById("main").addEventListener("click", e => {
+  const hot = e.target.closest("[data-hot]");
+  if (hot) {
+    state.hot = Number(hot.dataset.hot);
+    render();
+    ensureTab3Details().then(render);
+    return;
+  }
+  const odd = e.target.closest(".odd");
+  if (!odd || odd.disabled) return;
+  const leg = legFromKey(odd.dataset.key);
+  if (leg) toggleLeg(leg);
+});
+document.getElementById("basketBar").addEventListener("click", e => {
+  if (e.target.closest("#clearBtn")) return;
+  state.openBasket = !state.openBasket;
+  renderBasket();
+});
+document.getElementById("clearBtn").addEventListener("click", e => {
+  e.stopPropagation();
+  state.basket = [];
+  render();
+});
+
+window.__hkjc = { state, under, combinedOdds, loadLive, loadDemo };
+
+loadLive(false);
+</script>
+</body>
+</html>
